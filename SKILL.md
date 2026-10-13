@@ -346,6 +346,8 @@ Use these when the intent is narrow — skip `apps apply`, go direct.
 | New tag + new credentials in one go | `novps resources update <resource-id> --tag <sha> --docker-credentials "$DOCKER_USER:$DOCKER_TOKEN"` |
 | Change a single env | `novps resources set-env <resource-id> KEY=VALUE` (merges by default) |
 | Replace all envs | `novps resources set-env <resource-id> --replace K1=V1 K2=V2` — **confirm with user first** |
+| Env shared by every resource of the app | `novps apps set-env <app-id> KEY=VALUE` (merges by default; CLI >= 0.10.0) |
+| Remove app-wide envs | `novps apps unset-env <app-id> KEY1 KEY2` |
 | Scale | `novps resources scale <resource-id> -r sm:2` (sizes: `xs` `sm` `md` `lg` `xl`) |
 | Restart (redeploy same image) | `novps resources deploy <resource-id>` or `novps apps deploy <app-id>` |
 | Edit image + don't deploy yet | `novps resources update <resource-id> --image X --tag Y --no-deploy` |
@@ -394,7 +396,7 @@ For destructive ops (`delete`, `resize`, `set-access`), always show the user wha
 - Registry credentials never belong in a committed manifest — set them with `resources set-image --docker-credentials` after create.
 - `--prune` on `apps apply` deletes resources missing from the manifest — always dry-run first.
 - `volumes: []` on an existing resource detaches its persistent volume — confirm before emitting it.
-- `set-env --replace` wipes existing envs — merge is the default for a reason.
+- `set-env --replace` (resources and apps) wipes existing envs — merge is the default for a reason.
 - `databases delete` and `storage delete` are permanent — require explicit user confirmation and echo the target ID back before running.
 - Don't run `auth login` with a token the user pastes in plain chat without noting the token is now in session history.
 
