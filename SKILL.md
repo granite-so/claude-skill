@@ -53,7 +53,7 @@ Run this discovery sequence end-to-end, then summarise findings and show a draft
    - **Next.js / Node**: single `web` from `npm start`, unless `package.json` scripts hint at workers.
 6. **Data services** — postgres / redis / mysql / mongodb detected as compose services?
    - Granite doesn't auto-provision from the manifest. The skill **creates managed instances** by default (don't ask whether to provision — ask *which size*, only if non-trivial).
-   - Supported engines: `postgres` (versions 14, 15, 16), `redis`, `mysql`, `mongodb`. For anything else (clickhouse, elasticsearch, …), flag it — the user must either run it as a resource in the manifest or point to an external host.
+   - Supported engines: `postgres` (versions 15, 16, 17, 18), `redis`, `mysql`, `mongodb`. For anything else (clickhouse, elasticsearch, …), flag it — the user must either run it as a resource in the manifest or point to an external host.
    - See the "Provisioning databases" section below for the exact flow.
 7. **Persistent state** — does any compose service mount a named volume (uploads, sqlite, caches)? That maps to a Granite volume on the resource; see "Volumes" below.
 8. **Existing envs**
@@ -264,7 +264,7 @@ When discovery detects a database service in `docker-compose.yml` (or via framew
 
 1. **Create** (default size `sm`, bump only if the user said "prod" or similar):
    ```bash
-   novps databases create --engine postgres -s sm --postgres-version 16 --wait --json
+   novps databases create --engine postgres -s sm --postgres-version 17 --wait --json
    novps databases create --engine redis    -s sm --wait --json
    ```
    Parse the returned `id` from JSON.
@@ -283,7 +283,7 @@ When discovery detects a database service in `docker-compose.yml` (or via framew
 ### Defaults
 
 - Size: `sm` for new/dev apps. Ask only if the user mentions production/scale.
-- Postgres version: `16` (latest supported) unless the project pins a version in compose or docs.
+- Postgres version: `17` (the default) unless the project pins a version in compose or docs.
 - Node count: `1` — replicas are a separate decision the user should make explicitly. MySQL HA runs 1 or 3 nodes; Postgres read replicas are a separate `databases replica` command.
 
 ### When *not* to auto-provision
