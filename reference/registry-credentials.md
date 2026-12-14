@@ -50,7 +50,7 @@ After changing credentials, redeploy: `novps resources deploy <resource_id>`.
    echo <registry-host> | docker-credential-<helper> get
    ```
    (macOS default helper is `osxkeychain`, Linux often `secretservice` or `pass`.)
-5. **Granite's own registry** — `novps registry list` shows the project's namespaces; the robot account and its secret live in the dashboard under Registry → namespace. Prefer this registry when the user has no registry of their own: one auth, no cross-registry juggling.
+5. **Granite's own registry** — `novps registry list` shows the project's namespaces and their pull host (`novps registry get <namespace>` adds the repositories); the robot account and its secret live in the dashboard under Registry → namespace. Prefer this registry when the user has no registry of their own: one auth, no cross-registry juggling.
 6. **CI config** — it names the secret the pipeline uses (`secrets.GHCR_TOKEN`, `$CI_REGISTRY_PASSWORD`, …), which tells the user what to mint. GitHub Actions' built-in `GITHUB_TOKEN` is per-run and cannot be reused outside the workflow.
 
 **Always verify before wiring in:**

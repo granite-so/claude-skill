@@ -371,7 +371,7 @@ Default tag strategy: `latest` for a first deploy, `$(git rev-parse --short HEAD
 
 When debugging "why is X broken", default to: `apps events --since 1h` (it names the failure: OOM with the memory limit, crash loop, healthcheck status code, image pull error) → `resources get` → `resources logs --since 15m --search error` → offer `resources connect` if the user wants to poke inside. An `(ongoing)` event is still open; an OOM kill means raising the replica size, not reading logs.
 
-**Image-pull failures** (`ImagePullBackOff`, `401`, `manifest unknown`) are not app bugs — check, in order: the tag exists in the registry (`docker manifest inspect`), the image is private (needs credentials), the stored credential is stale (rotate via `set-image --docker-credentials`).
+**Image-pull failures** (`ImagePullBackOff`, `401`, `manifest unknown`) are not app bugs — check, in order: the tag exists in the registry (`docker manifest inspect`; for the Granite registry `novps registry digests get <namespace> <repo> <tag>`), the image is private (needs credentials), the stored credential is stale (rotate via `set-image --docker-credentials`).
 
 ## Resolving IDs from names
 
@@ -383,12 +383,27 @@ novps apps resources <app-id> --json          # find resource_id by name
 novps databases list --json                   # find database_id by name
 ```
 
-## Databases & storage (read-heavy, some writes)
+## Databases, storage & registry (read-heavy, some writes)
 
 - `novps databases list|get|create|delete|resize|allow-apps|replica|backups|pool|pg-db|pg-user`
 - `novps storage list|create|delete|set-access|files|keys`
+- `novps registry list|get|repos list|digests list|digests get|digests delete` (CLI >= 0.11.0)
 
-For destructive ops (`delete`, `resize`, `set-access`), always show the user what will happen and get explicit confirmation. These are not reversible from the CLI.
+For destructive ops (`delete`, `resize`, `set-access`, `digests delete`), always show the user what will happen and get explicit confirmation. These are not reversible from the CLI.
+
+**Granite registry.** A namespace is addressed by name or ID, a repository by its name inside the namespace (`api`, `team/api`). A digest can be given in full, as a unique prefix (the short form tables show), or by one of its tags.
+
+| Intent | Command |
+|---|---|
+| Namespaces, region, pull host | `novps registry list` |
+| Usage and repositories of a namespace | `novps registry get <namespace>` |
+| Repositories only | `novps registry repos list <namespace>` |
+| Digests of a repository (tags, platform, size, push/pull time) | `novps registry digests list <namespace> <repo>` (`--untagged`, `--full`) |
+| What is behind a tag / digest (platforms, entrypoint, cmd, ports, labels) | `novps registry digests get <namespace> <repo> <digest\|tag>` |
+| Delete digests | `novps registry digests delete <namespace> <repo> <digest\|tag>...` |
+| Prune untagged digests | `novps registry digests delete <namespace> <repo> --untagged` |
+
+Deleting a digest deletes every tag pointing at it. `digests get` never shows the image's environment variables. Deleting needs the owner or maintainer role; `member` and `modifier` PATs get 403 on every registry command.
 
 ## Safety rails
 
@@ -398,6 +413,7 @@ For destructive ops (`delete`, `resize`, `set-access`), always show the user wha
 - `volumes: []` on an existing resource detaches its persistent volume — confirm before emitting it.
 - `set-env --replace` (resources and apps) wipes existing envs — merge is the default for a reason.
 - `databases delete` and `storage delete` are permanent — require explicit user confirmation and echo the target ID back before running.
+- `registry digests delete` is permanent and takes every tag of the digest with it. Before deleting, check that no resource runs that image (`novps apps export <app>` shows the image and tag of each resource): its next pull, a redeploy or a new replica, would fail. Never pass `--force` without the user's explicit go-ahead.
 - Don't run `auth login` with a token the user pastes in plain chat without noting the token is now in session history.
 
 ## Common recipes
@@ -436,6 +452,12 @@ For destructive ops (`delete`, `resize`, `set-access`), always show the user wha
 2. `novps resources get <id>` → status.
 3. `novps resources logs <id> --since 15m --search error`.
 4. Offer `novps resources connect <id>` for deeper debugging.
+
+**"Clean up old images in the Granite registry"**:
+1. `novps registry get <namespace>` → usage and repositories.
+2. `novps registry digests list <namespace> <repo> --untagged` → what has no tag left (old pushes of a moving tag).
+3. Show the list and confirm with the user, then `novps registry digests delete <namespace> <repo> --untagged`.
+4. Tagged digests only on explicit request, by tag or digest, after the check under **Safety rails**.
 
 **"Connect to the prod db locally"**:
 1. `novps databases list` → find id.
