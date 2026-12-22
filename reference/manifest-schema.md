@@ -72,7 +72,7 @@ Prefer `docker` mode when the project's CI already publishes an image — see SK
 | Field | Applies to | Notes |
 |---|---|---|
 | `command` | worker, cron-job | Startup command override. Empty = use image default. |
-| `port` | web-app | HTTP port the app listens on (string, e.g. `"8080"`). |
+| `port` | web-app | HTTP port the app listens on (string, e.g. `"8080"`). Injected into the container as `PORT` unless `envs` (app or resource) define `PORT`. |
 | `internal_ports` | any | Additional exposed ports (strings). Also the allow-list for `port-forward`. |
 | `schedule` | cron-job | Cron expression (e.g. `* * * * *`). |
 | `allow_overlapping` | cron-job | Whether runs can overlap. |
