@@ -58,6 +58,7 @@ Run this discovery sequence end-to-end, then summarise findings and show a draft
 7. **Persistent state** — does any compose service mount a named volume (uploads, sqlite, caches)? That maps to a Granite volume on the resource; see "Volumes" below.
 8. **Existing envs**
    - If `.env` or `.env.example` exists, parse keys and mirror them into the manifest's `envs` as `${KEY}` placeholders. Don't copy values.
+   - Skip `PORT` for a web-app: Granite sets it to `config.port` automatically (a `PORT` in `envs` overrides it; workers and cron-jobs don't get one). Exception: several processes in one container that all read `PORT` (nginx in front of Node) — give the inner one its port explicitly.
 
 ### Discovery output — what to present to the user
 
